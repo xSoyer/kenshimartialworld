@@ -1,0 +1,33 @@
+system FourGates_QuietBreath
+{
+    technique
+    {
+        visual_particle_quota 22
+        material DustMite
+        default_particle_width 0.94
+        default_particle_height 0.27
+        renderer Billboard
+        {
+        }
+        emitter Circle
+        {
+            radius 7
+            emission_rate 10
+            time_to_live 2
+            auto_direction true
+            velocity -2
+        }
+        affector Colour
+        {
+            time_colour 0 0.6 0.68 0.65 0
+            time_colour 0.32 0.78 0.97 1 1
+            time_colour 0.72 0.72 0.91 0.99 0.9
+            time_colour 1 0.6 0.68 0.65 0
+        }
+        affector Vortex
+        {
+            rotation_axis 0 1 0
+            rotation_speed 0.61
+        }
+    }
+}
