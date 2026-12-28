@@ -6,11 +6,11 @@ The Heavenly Puppet Sect wanted to give cultivators immortal bodies. They learne
 
 Martial World reimagines Kenshi as a post-apocalyptic world of Wuxia and Murim. Every squad member can cultivate, and so can the people you meet. Join a Great Sect, seek out a wandering master, or take your chances searching the ruins for a forgotten discipline.
 
-**Player beta 0.82.6** · Recommended **MeitouClient 0.56.0** · Multiplayer is experimental
+**Player beta 0.82.7** · Recommended **MeitouClient 0.56.0** · Multiplayer is experimental
 
-[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.6/Kenshi-Martial-World-0.82.6-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.6) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.7/Kenshi-Martial-World-0.82.7-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.7) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
 
-Tested on stock MeitouClient 0.56.0. The launcher accepts stable releases from 0.56.0 up to, but excluding, 0.60.0. Later builds in this range are unverified. If compatibility checks disable the mod, quit without saving and return to a working version. If you are staying on 0.55.1, use [Martial World 0.82.4](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.4). Close the game and launcher before updating.
+Tested on stock MeitouClient 0.56.0. The launcher can report 0.55.0 for Meitou 0.56.0. We accept reported versions from 0.55.0 up to, but excluding, 0.60.0 and check the actual runtime separately. The actual 0.55.1 runtime lacks the required 0.56.0 assemblies. Newer releases remain unverified. If compatibility checks disable the mod, quit without saving and return to a working version. If you are staying on 0.55.1, use [Martial World 0.82.4](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.4). Close the game and launcher before updating.
 
 ## Installation
 
