@@ -17,6 +17,64 @@ using HarmonyLib;
 
 namespace FourGates;
 
+internal static class InventoryArt
+{
+    // Native item functions. Remedies are applied by our use handler, never eaten or
+    // selected by the vanilla Medic job. A trade flag would also change resale prices.
+    const int Goods=0, Book=13;
+    const int Fabric=2, Kits=5, Tools=14, Water=15, Wheat=16, Blueprints=18;
+    static void Carry(FcsRecord item,int width,int height,int stack,float kg,int sound,int function=Goods)
+    {
+        item.Ints["inventory footprint width"]=width;
+        item.Ints["inventory footprint height"]=height;
+        item.Ints["stackable"]=stack;
+        item.Floats["weight kg"]=kg;
+        item.Bools["artifact"]=false;
+        item.Ints["item function"]=function;
+        item.Ints["inventory sound"]=sound;
+    }
+
+    internal static void Document(FcsRecord item,float kg=.1f)
+        =>Carry(item,2,2,1,kg,Blueprints,Book);
+
+    internal static void Supply(FcsRecord item,string key)
+    {
+        Set(item,key);
+        switch(key) {
+            case "leaf": Carry(item,2,3,5,.3f,Wheat); break;
+            case "root": Carry(item,2,2,5,.4f,Wheat); break;
+            case "mint": Carry(item,2,2,5,.2f,Wheat); break;
+            case "lotus": Carry(item,2,2,3,.2f,Fabric); break;
+            case "ginseng": Carry(item,2,2,3,.3f,Wheat); break;
+            case "tonic": case "decoction": Carry(item,2,3,2,1f,Water); break;
+            case "elixir": Carry(item,2,2,2,.6f,Water); break;
+            case "poison": case "antidote": Carry(item,1,2,2,.3f,Water); break;
+            case "salve": case "balm": Carry(item,2,1,3,.2f,Kits); break;
+            case "clarity": case "qi": case "restore": case "marrow": case "detox":
+                Carry(item,1,1,5,.1f,Kits); break;
+            default: throw new ArgumentOutOfRangeException(nameof(key),key,"Missing inventory profile");
+        }
+    }
+
+    internal static void Seal(FcsRecord item,string code)
+    {
+        Set(item,"seal-"+code);
+        Carry(item,1,2,1,.2f,Tools);
+    }
+
+    internal static void Written(FcsRecord item,string key,float kg=.1f)
+    {
+        Set(item,key);
+        Document(item,kg);
+    }
+
+    static void Set(FcsRecord item,string key)
+    {
+        item.Bools["auto icon image"]=false;
+        item.Filenames["icon"]=@".\mods\Kenshi Martial World\items\icons\mw-"+key+".png";
+    }
+}
+
 sealed partial class Disciple
 {
     public bool Clarity;
@@ -141,11 +199,10 @@ sealed partial class Path
         for(int i=0;i<Supplies.Length;i++) {
             var item=source.ToFcsRecord();
             item.StringId=MedicineId(i);
+            InventoryArt.Supply(item,Supplies[i]);
             item.Name=SupplyNames[i];
             item.Strings["description"]=(i is >=2 and <=6 or >=10?"Right-click to use. ":"")+Descriptions[i]+(Pharmacy.Need(i)>0?$" To make at the {Workstation(i)}, you need {Pharmacy.Trade(i).Label} {Pharmacy.Need(i)}.":"");
-            item.Ints["inventory footprint height"]=item.Ints["inventory footprint width"]=1;
-            item.Ints["value"]=Costs[i]; item.Ints["stackable"]=8;
-            item.Floats["weight kg"]=.1f;
+            item.Ints["value"]=Costs[i];
             if(i is 1 or >=7) {
                 var (a,n,b,m)=Ingredients(i);
                 item.Ints["production time"]=i is 9 or 11 or 12?4:2;
@@ -512,4 +569,3 @@ sealed partial class Path
         }
     }
 }
-

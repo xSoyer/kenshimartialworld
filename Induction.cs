@@ -437,7 +437,12 @@ static class SectDress
                 var def=data.Db.Find(old.Record);
                 if(def==null || old.Type!=FcsRecordType.Armour) return;
                 // Keep ordinary cloth, weather gear and cosmetic items already worn.
-                if(!(fresh && (slot=="armour" || (slot=="legs" && sect!=null))) && !(sect!=null && slot=="armour" && old.Record.StartsWith("murim-"+sect.Code+"-robe-",StringComparison.Ordinal)) && def.GetInt("class")==0 && def.GetInt("material type")==0) return;
+                bool standardKit=fresh && (slot=="armour" || (slot=="legs" && sect!=null));
+                bool olderRobe=sect!=null && slot=="armour" && old.Record.StartsWith("murim-"+sect.Code+"-robe-",StringComparison.Ordinal);
+                // Some registrars only qualify after their martial profile is loaded.
+                // Do not leave them in civilian trousers when the old pair fits in their pack.
+                bool registrarLegs=slot=="legs" && sect!=null && c.RecordId==sect.Registrar;
+                if(!standardKit && !olderRobe && !registrarLegs && def.GetInt("class")==0 && def.GetInt("material type")==0) return;
                 if(slot=="head" && def.GetInt("class")<2 && def.GetInt("material type")<2) return;
                 if(!fresh && !bag.HasRoomFor(old)) return;
             }

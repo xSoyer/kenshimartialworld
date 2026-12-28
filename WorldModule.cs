@@ -126,8 +126,8 @@ internal static class WorldModule
             faction.Name=s.Name;
             var seal=book.ToFcsRecord();
             seal.StringId=s.Token;
+            InventoryArt.Seal(seal,s.Code);
             seal.Name=s.Name+" Seal";
-            seal.Ints["inventory footprint width"]=seal.Ints["inventory footprint height"]=1;
             seal.Ints["value"]=1;
             seal.Strings["description"]="A disciple's token. The hall keeps its own roll of members.";
             context.Apply(seal);
@@ -243,10 +243,10 @@ internal static class WorldModule
             c.Edit(town).References["bar squads"]=new(){new(guest.StringId,1,100,0)};
 
             var note=c.Data.Find("16855-nodes_otto1.mod")!.ToFcsRecord();
-            note.StringId=key+"-note"; note.Name="Road letter / "+name;
+            note.StringId=key+"-note";
+            InventoryArt.Written(note,"letter"); note.Name="Road letter / "+name;
             note.Strings["description"]=lead+" Ask the traveller for instruction.";
             note.Ints["value"]=35;
-            note.Ints["inventory footprint width"]=note.Ints["inventory footprint height"]=1;
             c.Apply(note);
             var letters=c.Add(key+"-letters",FcsRecordType.VendorList,"Road letters / "+name);
             letters.Ints["items count"]=1;

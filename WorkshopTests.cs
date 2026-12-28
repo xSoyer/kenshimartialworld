@@ -142,7 +142,7 @@ static class WorkshopTests {
             check(!Fieldwork.Building(new UiBuildingContext(target,w.Snapshot,()=>w.Tick,Send),journal,id)
                 .Any(x=>x.Caption is "Robe colours" or "Art Creator" or "Found a sect"),"disciples cannot amend the school");
             var remedyTips=ui.ItemTooltipLines(new UiItemTooltipContext(Path.MedicineId(5),"Needle","",1,0,0));
-            check(remedyTips.Any(t=>t.Value=="1 Red mountain root") && remedyTips.Any(t=>t.Value!.Contains("Coat weapon")),"inventory poison actions and recipe");
+            check(remedyTips.Any(t=>t.Value=="1 Red mountain root") && db.Find(Path.MedicineId(5))!.GetString("description").Contains("Right-click to use. Coat weapon"),"inventory poison actions and recipe");
             foreach(int product in new[]{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}) {
                 var tips=ui.ItemTooltipLines(new UiItemTooltipContext(Path.MedicineId(product),"Medicine","",1,0,0));
                 check(tips.Any(t=>t.Value==Path.CostLine(product)) && tips.Any(t=>t.Value==Path.Workstation(product)),"workstation and ingredients "+product);

@@ -616,9 +616,9 @@ sealed partial class Path {
             if(w.SystemOf<ProductionSystem>() is {} production)
                 foreach(var piece in reply.Benches) {
                     string site="townwork:"+piece.Id;
-                    if(!Stations.TryGetValue(piece.RecordId,out var products) ||
-                       w.Machines.Find(site) is not {Craft:not null} m || !CanOperateHall(w,id,m)) continue;
+                    if(w.Machines.Find(site) is not {Craft:not null} m || !CanOperateHall(w,id,m)) continue;
                     reply.HallMachines[site]=(MachineSnapshot)HallSnapshot.Invoke(null,[m,map.Items,false,null,null,null])!;
+                    if(!Stations.TryGetValue(piece.RecordId,out var products)) continue;
                     reply.HallOptions[site]=production.CraftOptions(w,site)
                         .Where(o=>products.Any(i=>MedicineId(i)==o.Product?.Record || MedicineId(i)==o.Key))
                         .Select(o=>{
@@ -801,4 +801,3 @@ sealed partial class Path {
         });
     }
 }
-

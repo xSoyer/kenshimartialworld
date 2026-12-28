@@ -327,7 +327,8 @@ static class LivingTests {
         w.RunTicks(180);
         check(w.Characters.Cold(jin.Slot)!.ModTaskBar!=null,"walk to a herb plant  "+w.Characters.Previous[jin.Slot].Position);
         for(int i=0;i<10;i++) { w.GameHours+=.251; path.EconomyTick(w); }
-        path.EconomyAction(w,jin,applicant,0);
+        // A full pack ends gathering automatically. Do not toggle it back on.
+        if(WorkOrder.Active(w,jin,WorkOrder.Gather)) path.EconomyAction(w,jin,applicant,0);
         int Herbs()=>pack.All().Where(x=>x.Record==Path.MedicineId(0)||x.Record==Path.MedicineId(1)).Sum(x=>x.Quantity);
         int carried=Herbs();
         check(applicant.Field.Count==10 && carried>=20,"physical harvest credit");
@@ -352,11 +353,14 @@ static class LivingTests {
         check(applicant.Deeds==earned+16,"hostile bandit mission hand-in");
         w.GameHours+=7;
         check(Ask(senior,23).Contains("0/3"),"accept tonic order");
-        for(int i=0;i<3;i++) pack.Add(data.Items.Create(Path.MedicineId(2))!);
+        // Unload surplus crops from the previous mission before stocking the apothecary.
+        pack.Items.RemoveAll(x=>x.Record==Path.MedicineId(0) || x.Record==Path.MedicineId(1));
+        for(int i=0;i<3;i++) check(pack.Add(data.Items.Create(Path.MedicineId(2))!),"room for purchased tonics");
         check(Ask(senior,21).Contains("0/3"),"purchases cannot substitute for brewing");
-        for(int i=0;i<6;i++) pack.Add(data.Items.Create(Path.MedicineId(0))!);
+        for(int i=0;i<6;i++) check(pack.Add(data.Items.Create(Path.MedicineId(0))!),"room for tonic ingredients");
         for(int i=0;i<3;i++) {
-            check(path.EconomyAction(w,jin,applicant,1).StartsWith("Preparing"),"start mission batch");
+            var resultBatch=path.EconomyAction(w,jin,applicant,1);
+            check(resultBatch.StartsWith("Preparing"),"start mission batch "+i+" "+resultBatch);
             w.GameHours+=2; path.EconomyTick(w);
         }
         Ask(senior,21);

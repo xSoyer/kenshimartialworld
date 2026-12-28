@@ -30,6 +30,13 @@ static class DisciplineTests {
         foreach(var s in Order.All) {
             var inner=all.Single(a=>a.Sect==s.Code && a.Standing==2).Art;
             var core=all.Single(a=>a.Sect==s.Code && a.Standing==3).Art;
+            var elder=new Disciple{Npc=true,Standing=3,NpcOffice=5,SectId=s.Id,Rank=4,Lineage=s.Signature};
+            var tight=new Inventory(6,2);
+            check(!Path.IssuePages(w,tight,elder) && elder.Outstanding && Folios.Has(tight,s.Signature,4) &&
+                Folios.Has(tight,inner,4) && Folios.Has(tight,core,4),"current courses before redundant editions");
+            check(!Path.IssuePages(w,tight,elder) && tight.Items.Count==3,"full pack never duplicates a manual");
+            var spare=new Inventory();
+            check(Path.IssuePages(w,spare,elder) && spare.Items.Count==3 && !elder.Outstanding,"issue only outstanding back copies");
             foreach(bool npc in new[]{false,true}) {
                 var d=new Disciple{Npc=npc,Standing=1,SectId=s.Id,Rank=3,Lineage=s.Signature};
                 var bag=new Inventory();

@@ -555,7 +555,7 @@ sealed partial class Path {
     BenchSave[] pendingBenches=[];
     BenchSave[] CaptureBenches() {
         if(benchWorld==null)return pendingBenches;
-        return pendingBenches.Concat(benchWorld.Machines.All.Where(m=>HallMachine(m) && m.Craft is {} q &&
+        return pendingBenches.Concat(benchWorld.Machines.All.Where(m=>(HallMachine(m) || Scribe.Hall(m.Data.Id)) && m.Craft is {} q &&
             (q.Queue.Count>0 || q.Repeat || q.Partial.Count>0 ||
              m.Inputs.Any(x=>x.Count>0 || x.Level!=0 || x.Strays.Count>0))).Select(m=>
             new BenchSave(m.Site,m.Data.Id,m.Craft!.Repeat,
@@ -567,10 +567,10 @@ sealed partial class Path {
     void ReadBenches(BinaryReader reader,int version) {
         benchWorld=null;
         pendingBenches=version<33?[]:JsonSerializer.Deserialize<BenchSave[]>(reader.ReadString())??throw new InvalidDataException();
-        if(pendingBenches.Length>128 || pendingBenches.Any(s=>!Stations.TryGetValue(s.Record,out var valid) ||
-            s.Jobs.Length>ProductionSystem.MaxCraftQueue || s.Jobs.Any(j=>!valid.Contains(SupplyIndex(j.Item)) ||
+        if(pendingBenches.Length>128 || pendingBenches.Any(s=>!Stations.TryGetValue(s.Record,out var valid) && !Scribe.Hall(s.Record) ||
+            s.Jobs.Length>ProductionSystem.MaxCraftQueue || s.Jobs.Any(j=>!(valid?.Contains(SupplyIndex(j.Item)) ?? Scribe.Product(s.Record,j.Item)) ||
                 !float.IsFinite(j.Progress) || j.Progress<0 || j.Progress>1 || j.Critical>2) ||
-            s.Inputs.Any(x=>x.Count<0 || !float.IsFinite(x.Level) || x.Strays.Any(t=>t.Count<0 || SupplyIndex(t.Item)<0))))
+            s.Inputs.Any(x=>x.Count<0 || !float.IsFinite(x.Level) || x.Strays.Any(t=>t.Count<0 || (Scribe.Hall(s.Record)?t.Item!=(s.Record=="murim-hall-tailor"?CraftBench.Fabrics:Art.Book):SupplyIndex(t.Item)<0)))))
             throw new InvalidDataException("Invalid hall workstation");
     }
     internal void RestoreBenches(World w) {
@@ -664,13 +664,17 @@ sealed partial class Path {
         if(key==null || !CanGather(w,id) || gathering.ContainsKey(id) || Places(w) is not {} map ||
             WorkChapter(w,id,d) is not {} room || w.SystemOf<ProductionSystem>() is not {} production ||
             room.LayoutBuildings.FirstOrDefault(x=>x.Id==key) is not {} piece ||
-            !Stations.TryGetValue(piece.RecordId,out var items) || (i!=0 && !items.Contains(i) && i is not (100 or 101 or 102))) return "Select your own sect workstation.";
+            !(Stations.TryGetValue(piece.RecordId,out var items)
+                ? i==0 || items.Contains(i) || i is 100 or 101 or 102
+                : Scribe.Hall(piece.RecordId) && i==102)) return "Select your own sect workstation.";
         var c=w.Characters.Cold(id.Slot)!;
         if(i>=100) {
             if(command==null || command.Who!=id || command.Page!=i || w.Machines.Find("townwork:"+key) is not {Craft:{} state} machine ||
                !CanOperateHall(w,id,machine)) return "Station unavailable.";
+            if(Scribe.Hall(piece.RecordId) && !Scribe.Can(w,id,machine)) return "Choose a qualified operator for this order.";
             return EditHallQueue(w,production,machine,state,command);
         }
+        if(items==null)return "Unknown recipe.";
         if(i==0){
             if(w.Machines.Find("townwork:"+key) is not {Craft:{Queue.Count:>0} active} station ||
                 !CanOperateHall(w,id,station))return "No pending batch.";
@@ -726,10 +730,10 @@ sealed partial class Path {
                 if(Places(w) is not {} map) return false;
                 for(int i=0;i<Order.All.Length;i++)
                     if(SeatOf(map,i)?.Buildings.Any(b=>ProductionRoom(w,b,Order.All[i]) &&
-                        b.LayoutBuildings.Any(p=>Stations.ContainsKey(p.RecordId) && "townwork:"+p.Id==site))==true) return true;
+                        b.LayoutBuildings.Any(p=>(Stations.ContainsKey(p.RecordId) || Scribe.Hall(p.RecordId)) && "townwork:"+p.Id==site))==true) return true;
                 return false;
             }
-            if(!HallMachine(m)) return false;
+            if(!HallMachine(m) && !Scribe.Hall(m.Data.Id)) return false;
             var actor=order switch { PutInMachine put=>put.Character,TakeFromMachine take=>take.Character,_=>CharacterId.None };
             return actor.IsNone || !NetworkCommands.Controls(w,order.Seat,actor) || w.SystemOf<Path>()?.CanOperateHall(w,actor,m)!=true;
         }
@@ -750,7 +754,15 @@ sealed partial class Path {
     static string? MissingIngredients(Machine station,Inventory? bag,out string item) {
         item="";
         if(station.Craft is not {Queue.Count:>0} active)return null;
+        if(active.Queue[0].Progress>=.999f)return null;
         foreach(var input in station.Inputs){
+            if(Scribe.Hall(station.Data.Id) && !input.Idle && input.Rate>0) {
+                int carried=bag?.All().Where(x=>!x.IsLocked && x.Record==input.Item).Sum(x=>x.Quantity)??0;
+                int need=Owed(input,active.Queue[0].Progress)-carried;
+                if(need<=0)continue;
+                item=input.Item==Art.Book?"Book":"Fabrics";
+                return $"Bring {need} more {item}.";
+            }
             if(input.Idle || input.Rate<=0 || !input.Item.StartsWith("murim-remedy-",StringComparison.Ordinal)) continue;
             int i=SupplyIndex(input.Item);
             if(i<0)continue;
@@ -762,7 +774,7 @@ sealed partial class Path {
     // Stock CraftStep binds on the next work tick, after the input checks.
     // Rebind immediately on a change of recipe, including failed and repeating jobs.
     internal static void BindNextHallBatch(ProductionSystem system,World w,Machine machine,CraftState state) {
-        if(HallMachine(machine) && state.Queue.Count>0) BindJob(system,w,machine,state,state.Queue[0]);
+        if((HallMachine(machine) || Scribe.Hall(machine.Data.Id)) && state.Queue.Count>0) BindJob(system,w,machine,state,state.Queue[0]);
     }
 
     // Shared hall recipes take only the current batch from the operator. Do
@@ -772,26 +784,65 @@ sealed partial class Path {
     [HarmonyPatch(typeof(ProductionSystem),"UseSpecial")]
     static class HallArrival {
         static void Postfix(World __0,CharacterCold __3,Machine __5,bool __result) {
-            if(__result || !HallMachine(__5) || __3.Inventory is not {} bag) return;
+            if(__result || __3.Inventory is not {} bag) return;
             bool added=false;
-            BatchInputs.Deposit(bag,__5,ref added);
+            if(Scribe.Hall(__5.Data.Id)) Scribe.Deposit.Prefix(bag,__5,ref added);
+            else if(HallMachine(__5)) BatchInputs.Deposit(bag,__5,ref added);
             if(added)__0.Machines.Touch();
         }
     }
     [HarmonyPatch(typeof(ProductionSystem),"StartHaul")]
     static class HallSupply {
         static bool Prefix(Machine __4,ref bool __result) {
-            if(!HallMachine(__4))return true;
+            if(!HallMachine(__4) && !Scribe.Hall(__4.Data.Id))return true;
             __result=false;
             return false;
         }
     }
+    // Stock CraftStep returns early at 100% because no work remains. A hall
+    // delivers directly to its operator, so a full pack can defer Finish. Retry
+    // only that final handoff, after the usual access/skill checks, without
+    // charging the materials or advancing the progress counter a second time.
+    delegate void FinishFn(ProductionSystem system,World world,Machine mill,CraftState state,CraftJob job,float skill);
+    static readonly FinishFn FinishHall=AccessTools.Method(typeof(ProductionSystem),"Finish").CreateDelegate<FinishFn>();
+    static readonly Func<World,Machine,string,bool> HeldCraft=AccessTools.Method(typeof(ProductionSystem),"Held",
+        [typeof(World),typeof(Machine),typeof(string)]).CreateDelegate<Func<World,Machine,string,bool>>();
+    static readonly Func<CraftState,CraftOption,bool> FullCraft=AccessTools.Method(typeof(ProductionSystem),"OutputFull")
+        .CreateDelegate<Func<CraftState,CraftOption,bool>>();
+    internal static bool RetryDelivery(ProductionSystem system,World w,Machine mill,CraftState state,float skill,ref bool worked) {
+        var job=state.Queue[0];
+        if(job.Progress<.999f || (!HallMachine(mill) && !Scribe.Hall(mill.Data.Id))) return false;
+        worked=false;
+        if(HeldCraft(w,mill,job.Option.Item) || FullCraft(state,job.Option) || mill.Inputs.Any(x=>x.Invalid)) return true;
+        FinishHall(system,w,mill,state,job,skill);
+        worked=state.Queue.Count==0 || state.Queue[0]!=job;
+        return true;
+    }
+
+    static bool DeliveryBlocked(World w,Machine mill,CharacterCold c) {
+        if(mill.Craft is not {Queue.Count:>0} state || state.Queue[0].Progress<.999f) return false;
+        var job=state.Queue[0];
+        if(c.Inventory is not {} bag || Places(w)?.Items.Create(job.Option.Item) is not {} product) return true;
+        return !bag.HasRoomFor(product);
+    }
+
     // A communal station needs a complete batch. Leave the job queued and let
     // the native chooser try lower priority work until the operator is ready.
     [HarmonyPatch(typeof(ProductionSystem),"OperateBlocked")]
     static class HallJobReadiness {
         static void Postfix(World __0,int __1,Machine __4,CharacterCold __5,ref JobStuck? __result) {
-            if(__result!=null || !HallMachine(__4) || __4.Craft is not {Queue.Count:>0} q)return;
+            if(__result!=null || __4.Craft is not {Queue.Count:>0} q)return;
+            if((HallMachine(__4) || Scribe.Hall(__4.Data.Id)) && DeliveryBlocked(__0,__4,__5)) {
+                __result=new JobStuck(JobStuckKind.StorageFull,Places(__0)?.Db.Find(q.Queue[0].Option.Item)?.Name??"Pack");
+                return;
+            }
+            if(Scribe.Hall(__4.Data.Id)) {
+                if(!Scribe.Can(__0,__0.Characters.IdOf(__1),__4)) __result=new JobStuck(JobStuckKind.None);
+                else if(MissingIngredients(__4,__5.Inventory,out string supply)!=null)
+                    __result=new JobStuck(JobStuckKind.NoSupply,supply);
+                return;
+            }
+            if(!HallMachine(__4))return;
             var id=__0.Characters.IdOf(__1);
             int i=SupplyIndex(q.Queue[0].Option.Item);
             if(i<=0 || __0.SystemOf<Path>() is not {} path || !path.CanOperateHall(__0,id,__4) ||
@@ -806,7 +857,13 @@ sealed partial class Path {
         static readonly Action<World,int> End=AccessTools.Method(typeof(ProductionSystem),"End",new[]{typeof(World),typeof(int)}).CreateDelegate<Action<World,int>>();
         static bool Prefix(World __0,int __1) {
             if(__0.Characters.Cold(__1)?.OperateSite is not {} site || !ProductionSystem.IsTownWork(site) ||
-               __0.Machines.Find(site) is not {} m || !HallMachine(m)) return true;
+               __0.Machines.Find(site) is not {} m) return true;
+            if((HallMachine(m) || Scribe.Hall(m.Data.Id)) && DeliveryBlocked(__0,m,__0.Characters.Cold(__1)!)) {
+                if(__0.Characters.Cold(__1)!.IsPlayer) __0.Post("Make room in your pack. The finished batch is waiting at the bench.");
+                End(__0,__1);
+                return false;
+            }
+            if(!HallMachine(m))return true;
             var id=__0.Characters.IdOf(__1);
             if(m.Craft is {Queue.Count:>0} queue && __0.SystemOf<Path>() is {} path &&
                path.CanOperateHall(__0,id,m) && __0.Characters.Cold(__1)?.Stats is {} stats) {

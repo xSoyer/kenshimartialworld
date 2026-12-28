@@ -281,6 +281,29 @@ if(args.Length>1 && args[1]!="duels") {
     Assert(db.OfType(FcsRecordType.CombatTechnique).Count(r=>r.StringId.StartsWith("four-gates-"))==0,"no manual forms");
     Assert(db.OfType(FcsRecordType.Faction).Any(x=>x.Name=="Blazing Sun Sect"),"sect rename");
     Assert(db.OfType(FcsRecordType.Item).Count(x=>x.StringId.StartsWith("murim-manual-"))==24,"manual records");
+    foreach(var (keys,width,height,limit,kg) in new[]{
+        ("leaf",2,3,5,.3f),("root",2,2,5,.4f),("mint",2,2,5,.2f),("lotus",2,2,3,.2f),("ginseng",2,2,3,.3f),
+        ("tonic decoction",2,3,2,1f),("elixir",2,2,2,.6f),("poison antidote",1,2,2,.3f),
+        ("salve balm",2,1,3,.2f),("clarity qi restore marrow detox",1,1,5,.1f)})
+        foreach(string key in keys.Split(' ')) {
+            var supply=Meitou.Simulation.Items.ItemInfo.From(db.Find("murim-remedy-"+key)!);
+            Assert((supply.Width,supply.Height,supply.StackLimit,supply.Weight,supply.Function)==(width,height,limit,kg,0),"supply profile "+key);
+        }
+    foreach(var record in db.OfType(FcsRecordType.Item).Where(r=>r.StringId.StartsWith("murim-"))) {
+        string icon=record.GetPath("icon");
+        var carryInfo=Meitou.Simulation.Items.ItemInfo.From(record);
+        if(icon.Contains("mw-") || record.StringId.StartsWith("murim-road-leaf-") ||
+           record.StringId.StartsWith("murim-trace-") || record.StringId.StartsWith("murim-archive-")) {
+            Assert(!record.GetBool("artifact"),"wrong research tooltip "+record.StringId);
+            if(record.StringId.EndsWith("-seal"))
+                Assert((carryInfo.Width,carryInfo.Height,carryInfo.StackLimit,carryInfo.Function,carryInfo.Weight)==(1,2,1,0,.2f),"seal profile");
+            else if(!record.StringId.StartsWith("murim-remedy-"))
+                Assert((carryInfo.Width,carryInfo.Height,carryInfo.StackLimit,carryInfo.Function)==(2,2,1,13),"document "+record.StringId);
+        }
+        Assert(icon!=db.Find(Art.Book)!.GetPath("icon") || ItemIcons.Renders(record),"inherited Book icon "+record.StringId);
+        if(icon.Contains("mw-"))
+            Assert(!ItemIcons.Renders(record) && File.Exists(System.IO.Path.Combine("mod","Kenshi Martial World","items","icons",System.IO.Path.GetFileName(icon))),"missing icon "+icon);
+    }
     var floor=new OpenGroundWalkability((_,_)=>150);
     var fs=FactionData.LoadAll(db);
     {
@@ -403,12 +426,14 @@ if(args.Length>1 && args[1]!="duels") {
         var guestProfile=AccessTools.Method(livePath.GetType(),"Trained").Invoke(livePath,new object[]{loaded,guest})!;
         AccessTools.Field(guestProfile.GetType(),"Teacher").SetValue(guestProfile,actorAi.LastingId.Value);
         visitorCold.Ai=new Meitou.Simulation.Ai.AiMind{Squad=visitors,RaceGoals=goals};
-        bool petition=false;
+        bool petition=false,visitorBar=false;
         for(int tick=0;tick<1100 && visitorCold.Faction!=faction;tick++) {
             loaded.RunTick();
             petition|=Meitou.Simulation.Ai.ModGoals.Holds(loaded,guest.Slot,FourGates.Path.PetitionRow);
-            if(visitorCold.ModTaskBar!=null) loaded.GameHours+=.1;
+            visitorBar|=visitorCold.ModTaskBar!=null;
+            if(visitorCold.Running?.Row==FourGates.Path.PetitionRow) loaded.GameHours+=.1;
         }
+        Assert(!visitorBar,"NPC exam proceeds without a floating activity bar");
         Assert(petition && visitorCold.Faction==faction,"applicant walks to instructor, earns exam credit and joins via native AI "+petition+" "+visitorCold.Running+" "+loaded.Characters.Previous[guest.Slot].Position+" "+AccessTools.Field(guestProfile.GetType(),"ApplicantSect").GetValue(guestProfile)+" "+AccessTools.Field(guestProfile.GetType(),"SkillTest").GetValue(guestProfile));
         loaded.Characters.Remove(guest);
     }

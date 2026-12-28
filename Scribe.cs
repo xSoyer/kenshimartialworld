@@ -91,7 +91,12 @@ static class Scribe {
             if(!faction.Dissolved && faction.Index==c.Faction && faction.Research.IsDone(Manuals.Project(entry.art,entry.page))) return true;
         return false;
     }
-    static bool Can(World w,CharacterId id,Machine m) {
+    internal static bool Product(string record,string item)=>record switch {
+        "murim-hall-tailor"=>uniforms.ContainsKey(item),
+        "murim-hall-scribe"=>Manuals.Index.ContainsKey(item) || Folios.Records.Contains(item),
+        _=>false
+    };
+    internal static bool Can(World w,CharacterId id,Machine m) {
         if(!w.Characters.IsAlive(id) || m.Craft is not {Queue.Count:>0} q ||
            w.SystemOf<Path>() is not {} path || path.Trained(w,id) is not {} d ||
            w.Characters.Cold(id.Slot)?.Inventory is not {} bag) return false;
@@ -110,7 +115,12 @@ static class Scribe {
                 End(__0,__1);
                 return false;
             }
-            if(Can(__0,__0.Characters.IdOf(__1),m)) return true;
+            if(Can(__0,__0.Characters.IdOf(__1),m)) {
+                if(!Hall(m.Data.Id) || Path.MissingIngredients(m,__0.Characters.Cold(__1)!.Inventory) is not {} shortage) return true;
+                if(__0.Characters.Cold(__1)!.IsPlayer) __0.Post(shortage);
+                End(__0,__1);
+                return false;
+            }
             if(__0.Characters.Cold(__1)!.IsPlayer && __0.Tick%120==0)
                 __0.Post("Choose a qualified scribe or a tailor of the required sect and rank.");
             End(__0,__1);
@@ -118,8 +128,8 @@ static class Scribe {
         }
     }
     [HarmonyPatch(typeof(ProductionSystem),"PutCarried")]
-    static class Deposit {
-        static bool Prefix(Inventory __0,Machine __1,ref bool __result) {
+    internal static class Deposit {
+        internal static bool Prefix(Inventory __0,Machine __1,ref bool __result) {
             if(!Hall(__1.Data.Id)) return true;
             __result=false;
             if(__1.Craft is not {Queue.Count:>0} q) return false;
@@ -136,9 +146,10 @@ static class Scribe {
     }
     [HarmonyPatch(typeof(ProductionSystem),"CraftStep")]
     static class Step {
-        static bool Prefix(World __0,Machine __1) {
-            if(!Workshop(__1.Data.Id) || __1.Craft is not {Queue.Count:>0}) return true;
-            return Can(__0,__1.Smith,__1);
+        static bool Prefix(ProductionSystem __instance,World __0,Machine __1,float __2,ref bool __result) {
+            if(!Workshop(__1.Data.Id) || __1.Craft is not {Queue.Count:>0} state) return true;
+            if(!Can(__0,__1.Smith,__1))return false;
+            return !Path.RetryDelivery(__instance,__0,__1,state,__2,ref __result);
         }
     }
     // The hall returns only the operator's own completed order. Native
@@ -179,8 +190,10 @@ static class Scribe {
                 }
             } else if(Folios.Template(item.Record,out var art,out _) && art==null && d.Lineage!=null)
                 Folios.Mark(item,d.Lineage);
-            if(Hall(__1.Data.Id))
+            if(Hall(__1.Data.Id)) {
                 Collect(__0,__1,__2,k,1);
+                Path.BindNextHallBatch(__instance,__0,__1,__2);
+            }
         }
     }
 }
@@ -244,14 +257,10 @@ sealed partial class Path {
         QueueVersion.SetValue(queue,(long)QueueVersion.GetValue(queue)!+1);
         BindJob(production,w,m,queue,queue.Queue[0]);
         w.Machines.Touch();
-        if(c.OperateSite!=m.Site && !StartOperator(w,id,m,seat)) {
+        if(c.OperateSite!=m.Site && m.Operators==0 && !StartOperator(w,id,m,seat)) {
             queue.Queue.RemoveAt(queue.Queue.Count-1);
             return "Cannot operate.";
         }
         return $"Queued {map.Db.Find(option.Item)?.Name}. {queue.Queue.Count} pending.";
     }
 }
-
-
-
-

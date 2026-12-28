@@ -62,7 +62,7 @@ static class Pharmacy {
 
     [HarmonyPatch(typeof(ProductionSystem),"CraftStep")]
     static class Work {
-        static bool Prefix(World __0,Machine __1,ref float __2,ref float __3) {
+        static bool Prefix(ProductionSystem __instance,World __0,Machine __1,ref float __2,ref float __3,ref bool __result) {
             if(__1.Craft is not {Queue.Count:>0} state) return true;
             int i=Product(state.Queue[0].Option.Item);
             if(i<1) return true;
@@ -81,6 +81,7 @@ static class Pharmacy {
                 if(__0.Characters.Cold(id.Slot)!.IsPlayer && __0.Tick%600==0) __0.Post(reason);
                 return false;
             }
+            if(Path.RetryDelivery(__instance,__0,__1,state,__2,ref __result))return false;
             __3=.75f+__2*.009f;
             return true;
         }

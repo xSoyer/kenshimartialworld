@@ -30,6 +30,12 @@ static class ScribeTests {
             check(path.OrderScribe(w,jin,d,choice.index,key).StartsWith("Queued"),"hall queues "+record);
             var machine=w.Machines.Find("townwork:"+key)!;
             check(path.CanOperateHall(w,jin,machine) && !path.CanOperateHall(w,outsider,machine),"hall access "+record);
+            check(Scribe.Product(record,output) && !Scribe.Product(record,material),"save validates product "+record);
+            check(Path.MissingIngredients(machine,bag)==null && Path.MissingIngredients(machine,new Inventory())!=null,"job waits for personal materials "+record);
+            var repeat=new Intent(jin,Move.HallBatch,Gate.None){Tick=w.Tick,Bench=key,Page=102,Destination=1,Nature=(ulong)Path.HallRevision(machine.Craft!)};
+            check(path.OrderStation(w,jin,d,102,key,repeat).StartsWith("Repeating") && machine.Craft!.Repeat,"member repeat "+record);
+            check(path.OrderStation(w,jin,d,102,key,repeat with {Destination=0}).Contains("changed") && machine.Craft!.Repeat,"stale repeat "+record);
+            machine.Craft!.Repeat=false;
             machine.Smith=jin;
             var put=HarmonyLib.AccessTools.Method(typeof(ProductionSystem),"PutCarried");
             int carried=Count(material);
@@ -147,7 +153,3 @@ static class ScribeTests {
         }
     }
 }
-
-
-
-

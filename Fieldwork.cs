@@ -154,6 +154,14 @@ static class Fieldwork {
         if(b.Record!=null && (Path.Stations.ContainsKey(b.Record) || Scribe.Hall(b.Record)) && ctx.Snapshot.MurimJournal()?.Audience is {} member && member.Player==who &&
             member.Benches.FirstOrDefault(x=>x.Id==b.Instance || x.Id==b.SiteId || "townwork:"+x.Id==b.SiteId) is {} workstation) {
             if(Scribe.Hall(workstation.RecordId)) {
+                string desk="townwork:"+workstation.Id;
+                if(member.HallMachines.TryGetValue(desk,out var shared) && shared.Craft is {Queue.Count:>0} pending) {
+                    yield return new("Assign job","Work this queue whenever you have the materials and room for the finished item.",
+                        ()=>ctx.Enqueue(new AddJob([who],Meitou.Data.Gameplay.Ai.TaskType.OperateMachinery,desk){Tick=ctx.Tick}));
+                    yield return new(pending.Repeat?"Stop repeat":"Repeat","Toggle repetition of the shared queue. Each batch needs fresh materials.",
+                        ()=>ctx.Enqueue(new Intent(who,Move.HallBatch,0){Tick=ctx.Tick,Bench=workstation.Id,Page=102,
+                            Destination=pending.Repeat?0:1,Nature=(ulong)pending.QueueRevision}));
+                }
                 if(member.Crafts.TryGetValue(workstation.Id,out var choices) && choices.Length>0) {
                     int start=journal.CraftOffset>=choices.Length?0:journal.CraftOffset;
                     foreach(var option in choices.Skip(start).Take(4))
@@ -221,7 +229,7 @@ static class Fieldwork {
                 yield return new("Ingredients",Path.CostLine(product));
             }
             if(product is >=2 and <=6 or >=10) {
-                yield return new("Right-click",Path.Descriptions[product]);
+                // The native wrapping description already explains right-click use.
                 yield return new("Refining",Refining.Hint(product));
             }
             if(product is 2 or 3) yield return new("Bath","1 tonic + 1 salve");

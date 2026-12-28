@@ -504,6 +504,18 @@ static class HallTests
             w.RunTicks(3600);
             check(Count(2)>=made+2 && Count(0)==1 && worker.OperateSite==null,"second shortage stops repeat again");
             Console.WriteLine($"Native repeat before and after resupply {made} -> {Count(2)}");
+            // A finished order must survive inventory pressure without tying up the operator.
+            var normal=bag;
+            worker.Inventory=bag=new Inventory(2,3);
+            check(bag.Add(data.Items.Create(Path.MedicineId(0),3)!),"one stack of Reedleaf");
+            w.RunTicks(3200);
+            check(state.Queue[0].Progress>=.999f && Count(0)==1 && Count(2)==0 && worker.OperateSite==null,
+                "finished tonic waits and releases worker");
+            bag.Items.Clear();
+            w.RunTicks(1800);
+            check(Count(2) is 1 or 2 && state.Queue[0].Progress==0 && worker.OperateSite==null,
+                "completed batch resumes without new ingredients");
+            worker.Inventory=bag=normal;
             state.Repeat=false;
             state.Queue.Clear();
             var secondWorker=w.Characters.Cold(wei.Slot)!;
@@ -725,8 +737,9 @@ static class HallTests
         var hallDummy=new Fixture{Building="school",Id="school@training",Kind=FixtureKind.Training,Owner=0,RecordId="898-gamedata.base"};
         AccessTools.Method(typeof(FixtureRegistry),"IndexBuilding").Invoke(w.Fixtures,new object[]{"school",new List<Fixture>{hallDummy}});
         w.Buildings.Add(new Meitou.Simulation.Construction.BuildSite{Id="school",Record=Workshop.Hall,Owner=0,Materials=[],Complete=true});
-        // Store the old spare robe before founding. The wardrobe needs room to
-        // pack the worn Core robe after the four founder pages arrive.
+        // Shelve the old sect's 2x2 manuals and store the spare robe before founding.
+        bag.Items.RemoveAll(x=>x.Record.StartsWith("murim-folio-court-"));
+        // The wardrobe needs room to pack the worn Core robe after the four founder pages arrive.
         bag.Items.RemoveAll(x=>x.Record==s.Robe(2) && x.Section!="armour");
         path.Trained(w,jin)!.Rank=2;
         path.Inputs(w,new[]{new Intent(jin,Move.Found,0){Tick=w.Tick,Cloth=0x335577,Trim=0xEE9955}});

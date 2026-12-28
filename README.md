@@ -6,16 +6,16 @@ The Heavenly Puppet Sect wanted to give cultivators immortal bodies. They learne
 
 Martial World reimagines Kenshi as a post-apocalyptic world of Wuxia and Murim. Every squad member can cultivate, and so can the people you meet. Join a Great Sect, seek out a wandering master, or take your chances searching the ruins for a forgotten discipline.
 
-**Player beta 0.81.2** · Requires **MeitouClient 0.53.0** · Multiplayer is experimental
+**Player beta 0.82.0** · Requires **MeitouClient 0.55.1** · Multiplayer is experimental
 
-[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.81.2/Kenshi-Martial-World-0.81.2-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.81.2) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.0/Kenshi-Martial-World-0.82.0-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.0) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
 
 ## Installation
 
 1. Back up your saves and close the game. A new campaign is recommended for your first playthrough.
 2. Download the **Player-Test.zip** asset above. GitHub's automatic source archives are for developers.
 3. Extract the included **Kenshi Martial World** folder into your Kenshi installation's **mods** directory. Check that the manifest is at `Kenshi/mods/Kenshi Martial World/meitou.json` with no extra folder in between.
-4. Launch MeitouClient **0.53.0** and enable **Kenshi Martial World**. Disable older standalone copies of FourGates, MurimSects and Manual Combat.
+4. Launch MeitouClient **0.55.1** and enable **Kenshi Martial World**. Disable older standalone copies of FourGates, MurimSects and Manual Combat.
 5. For multiplayer, use the same game and mod versions on every machine. Back up your campaign before testing.
 
 ## Your first day

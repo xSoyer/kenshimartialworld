@@ -147,8 +147,7 @@ static class Heirlooms {
             paper.Name=find.Title;
             paper.Strings["description"]=find.Text;
             paper.Ints["value"]=5;
-            paper.Ints["stackable"]=1;
-            paper.Ints["inventory footprint width"]=paper.Ints["inventory footprint height"]=1;
+            InventoryArt.Document(paper);
             c.Apply(paper);
             var list=c.Edit(pool);
             list.References.TryAdd("items",new());
@@ -170,8 +169,7 @@ static class Heirlooms {
             leaf.StringId=story.Record;
             leaf.Name=story.Title;
             leaf.Ints["value"]=32;
-            leaf.Ints["stackable"]=1;
-            leaf.Ints["inventory footprint width"]=leaf.Ints["inventory footprint height"]=1;
+            InventoryArt.Document(leaf);
             leaf.Strings["description"]=story.Text+"\n\nMarked with the "+story.Form+" sign. A "+story.TitleOfTeacher+" can demonstrate the missing movement during a personal lesson.";
             c.Apply(leaf);
             var list=c.Edit(pool);
@@ -202,9 +200,9 @@ static class Heirlooms {
             var other=WitnessAt(i);
             var leaf=book.ToFcsRecord();
             leaf.StringId=other.Paper;
+            InventoryArt.Written(leaf,"witness");
             leaf.Name=other.Title;
             leaf.Ints["value"]=32;
-            leaf.Ints["inventory footprint width"]=leaf.Ints["inventory footprint height"]=1;
             leaf.Strings["description"]=other.Witness+"\n\nA charcoal sketch of "+other.Name+" fills the margin.";
             var teaching=System.Array.Find(OralHistory.All,t=>t.Relic==other.Code);
             if(teaching!=null)leaf.Strings["description"]+="\nA "+teaching.TitleOfTeacher+" knows this version of "+teaching.Form+". Bring it to a personal lesson.";

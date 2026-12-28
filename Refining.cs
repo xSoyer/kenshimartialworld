@@ -9,6 +9,6 @@ static class Refining {
     internal static bool Extra(float level,ulong roll)=>(roll/100)%100<(ulong)Math.Clamp(level*.25f,0,25);
     internal static string Hint(int product) {
         return Pharmacy.Trade(product)==Pharmacy.Herbs?"Herbalism improves yield.":
-            "Higher Alchemy reduces waste and can produce a second dose.";
+            "Alchemy reduces waste and can double yield.";
     }
 }

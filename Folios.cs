@@ -53,15 +53,16 @@ static class Folios
         foreach(var (key,spec) in fragments) {
             var fragment=book.ToFcsRecord();
             fragment.StringId=key;
+            InventoryArt.Written(fragment,"torn",.2f);
             fragment.Name=spec.Name+" - Torn scroll";
             fragment.Strings["description"]="A Skeleton traced the missing strokes in the air. 'I remember the lesson. I wish I could remember whose hands these were.'\n\nRight-click to study page 1. At a Martial Writing Desk, queue "+spec.Name+" page 3 with a Book. Carry this scroll and an Ancient Science Book. A Third-rate or higher Skeleton who knows page 1 and has Robotics 40 can recall the missing strokes without the Ancient Science Book. A guiding First-rate or higher Skeleton master skilled in this art can also supply the memory.";
             fragment.Ints["value"]=240;
-            fragment.Ints["stackable"]=1;
             yield return fragment;
         }
         foreach(var (key,(art,page)) in records) {
             var row=book.ToFcsRecord();
             row.StringId=key;
+            InventoryArt.Written(row,(art==null?"school":"folio")+page,.5f);
             row.Name=(art?.Name??"School manuscript")+" - Page "+page;
             row.Strings["description"]="Right-click to study for one hour. This page includes all earlier lessons. A copy costs one Book."+
                 (art!=null && Depth.School(art) is {} t?" "+Design.Labels[art.Focus]+". "+t.Guide+"."+
@@ -71,13 +72,11 @@ static class Folios
             if(art!=null) {
                 row.Strings["description"]+=" "+Disciplines.Label(Disciplines.Grade(art))+".";
                 if(Disciplines.Find(art) is {} discipline) {
-                    row.Ints["inventory footprint width"]=row.Ints["inventory footprint height"]=1;
                     string origin=discipline.Sect==""?"Independent":Order.All.First(s=>s.Code==discipline.Sect).Name;
                     row.Strings["description"]+=$" {origin} / {discipline.Style} / {Design.Labels[art.Focus]} up to +{art.Cap}%.";
                 }
             }
             row.Ints["value"]=120*page;
-            row.Ints["stackable"]=1;
             yield return row;
         }
     }
@@ -242,9 +241,9 @@ sealed partial class Path
     internal static bool IssuePages(World w,Inventory? bag,Disciple d,Design? requested=null) {
         if(d.Lineage is not {} signature || !d.Outstanding) return true;
         if(bag==null) return false;
-        bool Issue(Design a) {
+        bool Issue(Design a,bool currentOnly=false) {
             int due=d.Due(a);
-            for(int p=1;p<=d.Entitled;p++) {
+            for(int p=currentOnly?d.Entitled:1;p<=d.Entitled;p++) {
                 int bit=1<<(p-1);
                 if((due&bit)==0) continue;
                 if(!GivePage(w,bag,a,p)) return false;
@@ -255,9 +254,11 @@ sealed partial class Path
         // Extra courses are opt-in for players. Keep automatic promotions
         // from filling a pack before the signature and robe have been issued.
         if(!d.Npc) return Issue(requested??signature);
-        if(!Issue(signature)) return false;
-        foreach(var course in Disciplines.Curriculum(d)) if(!Issue(course.Art)) return false;
-        return true;
+        // An elder may only have room for a few books. Issue each current
+        // cumulative edition first. Back copies stay due until they fit.
+        if(!Issue(signature,true)) return false;
+        foreach(var course in Disciplines.Curriculum(d)) if(!Issue(course.Art,true)) return false;
+        return Issue(signature);
     }
     string Forget(World w,CharacterId id,Disciple d,Intent cmd) {
         bool equipped;
@@ -302,5 +303,3 @@ sealed partial class Path
         return StartDesk(w,id,d,p,a);
     }
 }
-
-

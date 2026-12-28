@@ -42,6 +42,8 @@ sealed partial class Path {
             w.Characters.Cold(id.Slot) is {} c && c.ModTaskBar==bar) c.ModTaskBar=null;
     }
     void ShowWork(World w,CharacterId id,string caption,float progress) {
+        // Native overhead bars are drawn for every visible actor, including NPCs.
+        if(!Player(w,id)) { HideWork(w,id); return; }
         var c=w.Characters.Cold(id.Slot)!;
         if(c.ModTaskBar is {} old && (!ownBars.TryGetValue(id,out var ours) || ours!=old)) return;
         c.ModTaskBar=ownBars[id]=new TaskBar(caption,Math.Clamp(progress,0,1));

@@ -172,11 +172,10 @@ static class Afterfall {
                 var note=(c.Data.Find(leaf.pool is "49934" or "49936"?"43953-rebirth.mod":"43951-rebirth.mod")??book).ToFcsRecord();
                 note.Bools["auto icon image"]=false;
                 note.Filenames["icon"]=@".\data\items\icons\"+(leaf.pool is "49934" or "49936"?"BlueprintsLargegreen.png":"BlueprintsLargeyellow.png");
-                note.Ints["stackable"]=1;
                 note.StringId="murim-road-leaf-"+leaf.town.Split('-')[0];
                 note.Name="Martial research / "+leaf.title;
                 note.Ints["value"]=20;
-                note.Ints["inventory footprint width"]=note.Ints["inventory footprint height"]=1;
+                InventoryArt.Document(note);
                 int index=Array.IndexOf(Leaves,leaf);
                 note.Strings["description"]=$"{town.Name}. {leaf.line} Right-click to study. Includes all earlier pages.\n\nIn the margin, {Gardens[index%Gardens.Length].lead}";
                 c.Apply(note);
@@ -399,5 +398,3 @@ sealed partial class Path {
         return "Search ancient libraries, labs and workshops for martial papers.";
     }
 }
-
-

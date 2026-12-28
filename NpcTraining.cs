@@ -316,7 +316,9 @@ sealed partial class Path : ICharacterRemovedObserver,IChooserOwner,IModGoal,IGo
         WelcomeOfficer(w,c,d,sect);
         d.Joined=d.ServiceHours;
         d.BeginLineage(sect.Signature);
-        IssuePages(w,c.Inventory,d);
+        if(!IssuePages(w,c.Inventory,d) && initial && c.Inventory is {} pack &&
+           Meitou.Simulation.Items.InventoryCommands.Arrange(pack))
+            IssuePages(w,pack,d);
         SelectLineage(c,d);
     }
     static bool SelectLineage(CharacterCold c,Disciple d) {
@@ -834,4 +836,3 @@ sealed partial class Path : ICharacterRemovedObserver,IChooserOwner,IModGoal,IGo
         return -1;
     }
 }
-

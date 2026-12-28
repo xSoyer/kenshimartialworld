@@ -51,10 +51,10 @@ static class Manuals
         foreach(var (key,(i,page)) in Index) {
             var row=book.ToFcsRecord();
             row.StringId=key;
+            InventoryArt.Written(row,"manual"+page,.5f);
             row.Name=Art.All[i].Name+" - Page "+page;
             row.Strings["description"]=$"Right-click to study for one hour. Includes pages 1 to {page}. Train to {Ceiling(page)}. "+Art.All[i].Effect;
             row.Ints["value"]=120*page;
-            row.Ints["stackable"]=1;
             yield return row;
         }
     }
@@ -332,4 +332,3 @@ sealed partial class Path
         }
     }
 }
-
