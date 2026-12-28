@@ -6,18 +6,18 @@ The Heavenly Puppet Sect wanted to give cultivators immortal bodies. They learne
 
 Martial World reimagines Kenshi as a post-apocalyptic world of Wuxia and Murim. Every squad member can cultivate, and so can the people you meet. Join a Great Sect, seek out a wandering master, or take your chances searching the ruins for a forgotten discipline.
 
-**Player beta 0.82.4** · Recommended **MeitouClient 0.55.1** · Multiplayer is experimental
+**Player beta 0.82.5** · Recommended **MeitouClient 0.56.0** · Multiplayer is experimental
 
-[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.4/Kenshi-Martial-World-0.82.4-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.4) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.5/Kenshi-Martial-World-0.82.5-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.5) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
 
-The 0.82.4 beta accepts both 0.55.0 and 0.55.1 because the 0.55.1 launcher can report 0.55.0. This update adds dedicated herb and medicine storage, matches wild Herbalism XP to Farming, halves wild Golden Ginseng gathering speed and keeps the welcome panel out of clan character creation. Close the game and launcher before updating.
+This build requires MeitouClient 0.56.0. If you are staying on 0.55.1, use [Martial World 0.82.4](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.4). Close the game and launcher before updating.
 
 ## Installation
 
 1. Back up your saves and close the game. A new campaign is recommended for your first playthrough.
 2. Download the **Player-Test.zip** asset above. GitHub's automatic source archives are for developers.
 3. Extract the included **Kenshi Martial World** folder into your Kenshi installation's **mods** directory. Check that the manifest is at `Kenshi/mods/Kenshi Martial World/meitou.json` with no extra folder in between.
-4. Launch MeitouClient **0.55.1** and enable **Kenshi Martial World**. Disable older standalone copies of FourGates, MurimSects and Manual Combat.
+4. Launch MeitouClient **0.56.0** and enable **Kenshi Martial World**. Disable older standalone copies of FourGates, MurimSects and Manual Combat.
 5. For multiplayer, use the same game and mod versions on every machine. Back up your campaign before testing.
 
 ## Your first day
