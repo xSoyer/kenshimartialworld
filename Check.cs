@@ -484,6 +484,7 @@ Assert(patched.Any(m=>m.Name=="MachineSiteOf") && patched.Any(m=>m.Name=="Say") 
     new[]{"ActOne","Move","ApplyBlow","Relocate"}.All(name=>patched.Any(m=>m.Name==name)) && !patched.Any(m=>m.DeclaringType?.Name=="MeitouStatsWindow" && m.Name=="DrawDetailBar") &&
     !patched.Any(m=>m.DeclaringType?.Name is "OverviewFactionTab" or "OverviewSquadsTab"),"native skill details preserved without SQD patches "+patched.Length);
 if(args.Length>1){Duels.Run(db,args[0],int.Parse(args[2]),args.Length>3?int.Parse(args[3]):-1);return;}
+Assert(RealmHud.CanDrawLabels,"character HUD matches the Meitou text renderer including the shadow argument");
 foreach(var scale in new[]{.75f,1f,1.5f,2f}) {
     var r=new Meitou.Data.Ui.UiRect(10,20,428*scale,38*scale);
     var (name,faction,realm,office)=RealmHud.Layout(r,scale,100*scale,147*scale,192*scale);

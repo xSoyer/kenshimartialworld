@@ -1,6 +1,6 @@
 {
   "id": "fourgates",
-  "version": "0.82.1",
+  "version": "0.82.2",
   "apiVersion": 11,
   "gameVersion": ">=0.55.0 <0.55.2",
   "incompatible": [

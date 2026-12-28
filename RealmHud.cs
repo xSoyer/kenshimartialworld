@@ -129,7 +129,13 @@ static partial class RealmHud
     static readonly MethodInfo measure=AccessTools.Method(renderer.ReturnType,"MeasureText");
     static readonly MethodInfo fit=AccessTools.Method(renderer.ReturnType,"FitText");
     static readonly MethodInfo line=AccessTools.Method(renderer.ReturnType,"LineHeight");
-    static readonly MethodInfo draw=AccessTools.Method(renderer.ReturnType,"DrawText");
+    // Reflection requires even optional arguments. Fall back to the stock card
+    // if a future renderer changes the drawing signature.
+    static readonly MethodInfo? draw=AccessTools.Method(renderer.ReturnType,"DrawText",
+        [typeof(string),typeof(float),typeof(float),typeof(float),typeof(Vector4),typeof(float),typeof(bool),typeof(bool)]);
+    internal static bool CanDrawLabels=>draw!=null;
+    static void DrawLabel(object pen,string value,float x,float y,float size,Vector4 colour)=>
+        draw?.Invoke(pen,new object[]{value,x,y,size,colour,0f,false,false});
     static MethodBase TargetMethod()=>AccessTools.Method(dock,"DrawCharacterInspector");
     static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) {
         var code=instructions.ToList();
@@ -161,7 +167,7 @@ static partial class RealmHud
 
     static UiRect Card(object canvas,UiRect bounds,float s,string name,string? faction,string health,bool bad,
         string? tip,bool decor,ClientSession session,CharacterSnapshot lead) {
-        string? realm=Inspect(session.CurrentSnapshot,lead);
+        string? realm=CanDrawLabels?Inspect(session.CurrentSnapshot,lead):null;
         var tag=realm==null?default:session.CurrentSnapshot.MurimRealm()!.Role(lead.Id);
         if(tag.Condition!=null) {
             tip=health==Loc.Tr("Normal")?tag.Care:tag.Care+"\n"+health+"  "+tip;
@@ -185,7 +191,7 @@ static partial class RealmHud
             float px=size*s;
             var value=(string)fit.Invoke(pen,new object[]{text,r.Width+0.01f,px,0f,false})!;
             float y=r.Y+(r.Height-(float)line.Invoke(pen,new object[]{px})!)*.5f;
-            draw.Invoke(pen,new object[]{value,r.X,y,px,colour,0f,false});
+            DrawLabel(pen,value,r.X,y,px,colour);
         }
         Text(name,slots.title,15,ink);
         Text(office,slots.office,officeSize,ink);

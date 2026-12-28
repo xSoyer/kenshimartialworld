@@ -85,7 +85,7 @@ static partial class RealmHud
         static readonly MethodInfo well=AccessTools.Method(canvasType,"Well");
         static readonly string[] names={"Martial talent","Qi affinity","Physique","Comprehension","Meridians","Dantian"};
         static void Prefix(object __0,object __3,ref UiRect __5,float __6) {
-            if(!Creating(__3)) return;
+            if(!CanDrawLabels || !Creating(__3)) return;
             var id=(CharacterId)current.Invoke(__3,null)!;
             var list=drafts.GetValue(__3,_=>new Rolls());
             var a=__5;
@@ -98,7 +98,7 @@ static partial class RealmHud
             void Label(string text,float x,float y,float width,bool gold=false) {
                 float size=12*s;
                 string value=(string)fit.Invoke(pen,new object[]{text,width,size,0f,false})!;
-                draw.Invoke(pen,new object[]{value,a.X+x,a.Y+y*s,size,gold?ink.Good:ink.PaperLight,0f,false});
+                DrawLabel(pen,value,a.X+x,a.Y+y*s,size,gold?ink.Good:ink.PaperLight);
             }
             bool click=Dock.Button(__0,0x4647524F4C4CUL,
                 new UiRect(a.X+a.Width-94*s,a.Y+5*s,88*s,25*s),"Reroll",false,false,false,12f,true,null);
