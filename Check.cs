@@ -484,6 +484,15 @@ Assert(patched.Any(m=>m.Name=="MachineSiteOf") && patched.Any(m=>m.Name=="Say") 
     new[]{"ActOne","Move","ApplyBlow","Relocate"}.All(name=>patched.Any(m=>m.Name==name)) && !patched.Any(m=>m.DeclaringType?.Name=="MeitouStatsWindow" && m.Name=="DrawDetailBar") &&
     !patched.Any(m=>m.DeclaringType?.Name is "OverviewFactionTab" or "OverviewSquadsTab"),"native skill details preserved without SQD patches "+patched.Length);
 if(args.Length>1){Duels.Run(db,args[0],int.Parse(args[2]),args.Length>3?int.Parse(args[3]):-1);return;}
+{
+    var seat=new Meitou.Simulation.Player.SeatView {Exists=true};
+    Assert(!Journal.IntroReady(Meitou.Simulation.Player.SeatView.None,false) &&
+        !Journal.IntroReady(seat with {NobodyLeft=true},false),"no intro before clan creation or during restart");
+    Assert(!Journal.IntroReady(seat with {InCreation=true},false) &&
+        !Journal.IntroReady(seat with {Starter=new CharacterId(1,0)},false) &&
+        !Journal.IntroReady(seat with {CreationMembers=[new CharacterId(1,0)]},false),"wait for all creation state to clear");
+    Assert(!Journal.IntroReady(seat,true) && Journal.IntroReady(seat,false),"intro waits for editor close");
+}
 Assert(RealmHud.CanDrawLabels,"character HUD matches the Meitou text renderer including the shadow argument");
 foreach(var scale in new[]{.75f,1f,1.5f,2f}) {
     var r=new Meitou.Data.Ui.UiRect(10,20,428*scale,38*scale);

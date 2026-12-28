@@ -13,9 +13,53 @@ using Meitou.Simulation.Combat;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Production;
 using Meitou.Simulation.Population;
+using Meitou.Simulation.Player;
+using Meitou.Simulation.Movement;
+using Meitou.Simulation.Construction;
+using Meitou.Simulation.Factions;
 
 namespace FourGates;
 static class EconomyTests {
+    static void HaulSupplies(PopulationData data,Action<bool,string> check) {
+        var floor=new OpenGroundWalkability((_,_)=>150);
+        using var world=new World(new WorldSettings(),floor,new ITickSystem[]{
+            new PlayerSystem(),new MovementSystem(new PathService(floor,true)),new ProductionSystem(data)});
+        world.Player.Faction=0;
+        var squad=new Squad{Id=world.Squads.NextId(),TemplateId="haulers",Faction=0};
+        world.Squads.Add(squad);
+        var human=RaceData.From(data.Db.OfType(FcsRecordType.Race).First(r=>r.Name=="Greenlander"),data.Db);
+        for(int i=0;i<17;i++) {
+            var pos=new System.Numerics.Vector3(1000+100*i,150,1000);
+            string key=Path.SupplyStore(i);
+            world.Buildings.Add(new BuildSite{Id=key,Record=key,Position=pos,Owner=0,Town=1,Materials=[],Complete=true});
+            var bag=new Inventory();
+            bag.Add(data.Items.Create(Path.MedicineId((i+1)%17))!);
+            bag.Add(data.Items.Create(Path.MedicineId(i))!);
+            var worker=new CharacterCold{Race=human,Medical=MedicalState.Create(human,50),SquadId=squad.Id,
+                Stats=new CharacterStats(),Inventory=bag,IsPlayer=true,Faction=0};
+            var id=world.Characters.Spawn(new CharacterHot{Position=pos+new System.Numerics.Vector3(0,0,65),
+                Health=100,WalkSpeed=15,MaxSpeed=40},worker,0);
+            squad.Members.Add(id);
+            if(i==0) squad.Leader=id;
+        }
+        world.RunTicks(2);
+        for(int i=0;i<17;i++) {
+            string key=Path.SupplyStore(i);
+            world.Commands.Enqueue(new AddJob([squad.Members[i]],Meitou.Data.Gameplay.Ai.TaskType.OperateStorage,key){Tick=world.Tick});
+        }
+        world.RunTicks(600);
+        // After the assigned haul, Jobs can also auto-ditch the second item into
+        // its own nearby bin. Check the destination and conserve both copies.
+        for(int i=0;i<17;i++) {
+            string key=Path.SupplyStore(i);
+            var stock=world.Machines.Find(key)?.Storage;
+            string item=Path.MedicineId(i);
+            int carried=squad.Members.Sum(id=>world.Characters.Cold(id.Slot)!.Inventory!.All()
+                .Where(x=>x.Record==item).Sum(x=>x.Quantity));
+            check(stock!=null && stock.Items.Count>0 && stock.Items.All(x=>x.Record==item) &&
+                stock.Items.Sum(x=>x.Quantity)+carried==2,"native hauling job "+key);
+        }
+    }
     internal static void Run(GameDatabase db,Action<bool,string> check) {
         var factions=new[]{new FactionData{Id="player",Name="School"}};
         var data=new PopulationData{Db=db,Sites=[],Factions=factions,PlayerFaction=0,Relations=FactionRelations.Build(factions)};
@@ -57,11 +101,23 @@ static class EconomyTests {
         }
         var herbsStore=Machine("murim-herb-store");
         var medicineStore=Machine("murim-remedy-store");
+        var unlocked=db.Find("murim-study-herbs")!.GetReferences("enable buildings");
+        var supplies=Enumerable.Range(0,17).Select(i=>data.Items.Create(Path.MedicineId(i))!).ToArray();
         for(int i=0;i<17;i++) {
             bool herb=i is 0 or 1 or 7 or 8 or 9;
             check(herbsStore.StorageLimit.Contains(Path.MedicineId(i))==herb &&
                 medicineStore.StorageLimit.Contains(Path.MedicineId(i))!=herb,"native haul target "+i);
+            string key=Path.SupplyStore(i);
+            var bin=Machine(key);
+            check(bin.IsStorageBuilding && bin.HasInventory && bin.StorageLimit.Count==1 &&
+                unlocked.Count(x=>x.TargetStringId==key)==1 && db.Find(key)!.GetString("building category")=="STORAGE",
+                "dedicated storage unlocked "+key);
+            for(int j=0;j<supplies.Length;j++)
+                check(bin.Accepts(supplies[j].Record,supplies[j].Type)==(i==j),"native haul filter "+key+" / "+j);
+            var grid=new Inventory(bin.StorageWidth,bin.StorageHeight){StackBonusMult=bin.StackBonusMult,Limited=true};
+            check(grid.Add(data.Items.Create(Path.MedicineId(i))!),"dedicated storage fits "+key);
         }
+        HaulSupplies(data,check);
         var school=new Path();
         using var pop=new PopulationSystem(data);
         using var w=new World(new WorldSettings(),new OpenGroundWalkability((_,_)=>150),new ITickSystem[]{school,pop,new ProductionSystem(data)});

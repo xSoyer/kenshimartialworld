@@ -185,7 +185,7 @@ static class Workshop {
             fixture.Strings["building group"]="";
         }
 
-        var herbal=Project("herbs","Mountain pharmacy","Grow Reedleaf and Red mountain root. Build herb and medicine storage, queue tonics, salves and antidotes, and use the dispensary for medicinal baths.",2,Art.Book,3,"2263-gamedata.base");
+        var herbal=Project("herbs","Mountain pharmacy","Grow herbs, brew tonics and salves, and build medicinal baths. Under Storage, choose shared boxes for herbs and medicines or a separate box for each supply.",2,Art.Book,3,"2263-gamedata.base");
         var advanced=Project("pills","Pill refinement","Build pill and elixir furnaces and a Poison Table. Add Clarity pills and Quiet Needle poison to the dispensary.",3,Art.Ancient,1,
             herbal.StringId,"2270-gamedata.base");
         var apothecary=Copy("2115-gamedata.base","murim-herbal-work","Prepare herbs");

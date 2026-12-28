@@ -6,11 +6,11 @@ The Heavenly Puppet Sect wanted to give cultivators immortal bodies. They learne
 
 Martial World reimagines Kenshi as a post-apocalyptic world of Wuxia and Murim. Every squad member can cultivate, and so can the people you meet. Join a Great Sect, seek out a wandering master, or take your chances searching the ruins for a forgotten discipline.
 
-**Player beta 0.82.2** · Recommended **MeitouClient 0.55.1** · Multiplayer is experimental
+**Player beta 0.82.4** · Recommended **MeitouClient 0.55.1** · Multiplayer is experimental
 
-[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.2/Kenshi-Martial-World-0.82.2-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.2) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.4/Kenshi-Martial-World-0.82.4-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.4) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
 
-The 0.82.2 beta accepts both 0.55.0 and 0.55.1 because the 0.55.1 launcher can report 0.55.0. This update fixes a crash when loading a save or drawing character creation labels. Close the game and launcher before updating.
+The 0.82.4 beta accepts both 0.55.0 and 0.55.1 because the 0.55.1 launcher can report 0.55.0. This update adds dedicated herb and medicine storage, matches wild Herbalism XP to Farming, halves wild Golden Ginseng gathering speed and keeps the welcome panel out of clan character creation. Close the game and launcher before updating.
 
 ## Installation
 

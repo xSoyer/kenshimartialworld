@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Simulation.Bodies;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -52,7 +54,7 @@ sealed partial class Path {
             pick.Ints["world resource mining"]=0; // no dependency on iron quality
             pick.Ints["stat used"]=12; // Farming, as on planted crops
             pick.Ints["max operators"]=node.Ints["max operators"]=1;
-            pick.Floats["production mult"]=i switch{0=>384,1=>192,7=>64,8=>32,_=>16};
+            pick.Floats["production mult"]=i switch{0=>384,1=>192,7=>64,8=>32,_=>8};
             node.Floats["output rate"]=1;
             var hoe=c.Data.Find("2022-gamedata.base")!.ToFcsRecord();
             foreach(var key in new[]{"animation","animation events","special tool"}) pick.References[key]=hoe.References[key];
@@ -81,24 +83,32 @@ sealed partial class Path {
         return "Gathering "+SupplyNames[plant.Crop]+". Collect from the plant output.";
     }
 
+    // Match OperatingXp for Farming. The harvesting speed bonus changes output only.
+    static void GatherXp(World w,CharacterCold worker,Disciple? d,float seconds) {
+        if(seconds<=0 || worker.Stats is not {} stats || Places(w) is not {} data) return;
+        float race=worker.Race?.StatMultiplier(StatsEnumerated.Farming)??1f;
+        float amount=XpService.ContinuousRate*seconds*data.Bodies.Constants.ExpGainMultiplier*.75f*race;
+        float level=Pharmacy.Herbs.Gain(stats,amount);
+        if(d!=null) d.HerbalLevel=Math.Clamp(level,0,100);
+    }
+
     [HarmonyPatch(typeof(ProductionSystem),"WorkStep")]
     static class HerbNodeWork {
-        static void Prefix(CharacterCold __2,Machine __3,ref float __4,out int __state) {
-            __state=-1;
+        static void Prefix(CharacterCold __2,Machine __3,ref float __4,out (int Count,float Seconds) __state) {
+            __state=(-1,0);
             if(!__3.Data.Id.StartsWith("murim-wild-",StringComparison.Ordinal) || __2.Stats==null || __3.Output==null) return;
-            __state=__3.Output.Count;
+            __state=(__3.Output.Count,__4);
             __4*=1+.006f*Pharmacy.Herbs.Level(__2.Stats);
         }
-        static void Postfix(World __0,int __1,CharacterCold __2,Machine __3,int __state) {
-            if(__state<0 || __3.Output is not {} crop || __0.SystemOf<Path>() is not {} path) return;
+        static void Postfix(World __0,int __1,CharacterCold __2,Machine __3,(int Count,float Seconds) __state) {
+            if(__state.Count<0 || __3.Output is not {} crop || __0.SystemOf<Path>() is not {} path) return;
             var id=__0.Characters.IdOf(__1);
             var d=path.Trained(__0,id);
             int type=__3.Data.Id switch {"murim-wild-leaf"=>0,"murim-wild-root"=>1,"murim-wild-mint"=>7,"murim-wild-lotus"=>8,_=>9};
-            int gained=crop.Count-__state;
-            if(gained>0) {
-                Pharmacy.Train(__2.Stats!,Math.Max(1,type),d);
-                if(type<2) path.HerbsPicked(__0,id,gained);
-            }
+            int gained=crop.Count-__state.Count;
+            if(gained>0 || !crop.Full)
+                GatherXp(__0,__2,d,__0.FrameSeconds(__state.Seconds));
+            if(gained>0 && type<2) path.HerbsPicked(__0,id,gained);
             // Mission workers carry their own freshly collected herbs. Existing stock
             // and non-contract production stay in the node for native hauling.
             if(d?.Field.Kind is not (FieldDuty.Herbs or FieldDuty.Tonic) || type>1 || __2.Inventory is not {} bag) return;

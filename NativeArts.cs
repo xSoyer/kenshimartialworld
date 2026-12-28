@@ -241,12 +241,23 @@ sealed partial class Journal
                 Heading(page),key=="arts"?1080:606,key=="arts"?588:538),DrawPanel);
         }
     }
+    // The clan editor can open after the first world frame and before all
+    // starter appearances arrive. Only the local seat controls this panel.
+    internal static bool IntroReady(Meitou.Simulation.Player.SeatView viewer,bool editorOpen)=>
+        viewer.Exists && !viewer.NobodyLeft && !viewer.InCreation && viewer.Starter.IsNone &&
+        viewer.CreationMembers.Count==0 && !editorOpen;
+
     void SyncPanel(ModFrame frame) {
         if(host==null) return;
         classic=Kit.Mode.Invoke(Kit.Player.Invoke(frame,null),null) is UiMode.Faithful;
         classicShift=frame.Shift;
         if(!GroupJob && host.IsWindowOpen("squadarts")) host.CloseWindow("squadarts");
-        if(!welcomed && frame.UiVisible && !frame.TitleOpen && !frame.ModalOpen && !frame.DialogueOpen &&
+        bool ready=IntroReady(frame.Snapshot.Viewer,host.IsOpen(ModScreen.CharacterEditor) || frame.IsOpen("editor"));
+        if(!ready && welcomed && (classicWelcome || host.IsWindowOpen(WelcomeId))) {
+            if(!classicWelcome) host.CloseWindow(WelcomeId);
+            classicWelcome=welcomed=false;
+        }
+        if(ready && !welcomed && frame.UiVisible && !frame.TitleOpen && !frame.ModalOpen && !frame.DialogueOpen &&
            !frame.PhotoModeActive && !frame.BuildModeActive && !frame.ContextMenuOpen && !frame.TextInputFocused &&
            frame.WorldNumber>=0) {
             if(classic) classicWelcome=welcomed=true;

@@ -37,6 +37,7 @@ static class FieldsTests {
             var plant=db.Find("murim-plant-"+key)!;
             var mine=db.Find(plant.GetReferences("building type").Single().TargetStringId)!;
             var machinery=MachineData.From(db,mine)!;
+            check(machinery.OutputValue==(index switch {0=>384,1=>192,7=>64,8=>32,_=>8}),"wild output rate "+key);
             check(machinery.Operable && machinery.Resource==0 && machinery.Output?.Item==Path.MedicineId(index) &&
                 machinery.Inputs.Count==0 && plant.GetPath("collision").Length>0 && plant.GetPath("mesh").Length>0 &&
                 layer.GetReferences("meshes").Any(m=>m.TargetStringId==plant.StringId),"native gather "+key);
@@ -45,22 +46,48 @@ static class FieldsTests {
             fields.Select(f=>(f.Green,f.Arid,f.Swamp)).Distinct().Count()==5,"distinct climates and water needs");
         var factions=new[]{new FactionData{Id="player",Name="School"}};
         var spot=new Vector3(500,150,500);
-        foreach(bool player in new[]{true,false}) {
-            var node=new ResourceNode(spot,0,25,"murim-wild-leaf"){Operable=true,Function=1};
+        foreach(bool player in new[]{true,false})
+        foreach(var (key,index) in new[]{("leaf",0),("root",1),("mint",7),("lotus",8),("ginseng",9)}) {
+            var node=new ResourceNode(spot,0,25,"murim-wild-"+key){Operable=true,Function=1};
             var data=new PopulationData{Db=db,Sites=[],Factions=factions,PlayerFaction=0,Relations=FactionRelations.Build(factions),ResourceNodes=new Plants(node)};
             using var pop=new PopulationSystem(data);
             var production=new ProductionSystem(data);
             var school=new Path();
             using var w=new World(new WorldSettings(),new OpenGroundWalkability((_,_)=>150),new ITickSystem[]{school,pop,production});
-            var worker=new CharacterCold{Stats=new CharacterStats(),IsPlayer=player,Inventory=new Inventory()};
+            var worker=new CharacterCold{Stats=new CharacterStats(),Race=RaceData.From(db.OfType(FcsRecordType.Race).First(r=>r.Name=="Greenlander"),db),IsPlayer=player,Inventory=new Inventory()};
             var id=w.Characters.Spawn(new CharacterHot{Position=spot,Health=100},worker,0);
             var d=new Disciple(); school.Seed(w,id,d);
             var patch=Path.HerbsNear(w,spot,50).Single();
             var machine=production.RestoreRock(w,patch.Id,-1,-1)!;
             var step=AccessTools.Method(typeof(ProductionSystem),"WorkStep");
-            void Gather()=>step.Invoke(production,[w,id.Slot,worker,machine,10_000f,Array.Empty<int>()]);
+            check(patch.Crop==index && machine.Data.Stat==(int)StatsEnumerated.Farming && machine.Output!.Recipe.Item==Path.MedicineId(index),"wild plant identity "+key);
+            var xp=AccessTools.Method(typeof(ProductionSystem),"OperatingXp");
+            foreach(float level in new[]{1f,40f,80f,90f}) {
+                worker.Stats[StatsEnumerated.Farming]=level;
+                Pharmacy.Herbs.Set(worker.Stats,level);
+                machine.Output!.Count=0;
+                for(int tick=0;tick<60;tick++) {
+                    step.Invoke(production,[w,id.Slot,worker,machine,w.TickSeconds,Array.Empty<int>()]);
+                    xp.Invoke(production,[w,worker,(int)StatsEnumerated.Farming,w.TickSeconds]);
+                    machine.Output.Count=0;
+                }
+                float farm=worker.Stats[StatsEnumerated.Farming],herb=Pharmacy.Herbs.Level(worker.Stats);
+                check(farm>level && farm==herb && d.HerbalLevel==herb,$"wild gathering {key} {player} at {level}: farming {farm}, herbalism {herb}, stored {d.HerbalLevel}");
+            }
+            worker.Stats[StatsEnumerated.Farming]=1;
+            Pharmacy.Herbs.Set(worker.Stats,1);
+            void Gather() {
+                for(int i=0;i<10000 && machine.Output!.Count==0 && d.Field.Count==0;i++) {
+                    step.Invoke(production,[w,id.Slot,worker,machine,1f,Array.Empty<int>()]);
+                    xp.Invoke(production,[w,worker,(int)StatsEnumerated.Farming,1f]);
+                }
+            }
             Gather();
-            check(machine.Output!.Count>0 && Pharmacy.Herbs.Level(worker.Stats)>0 && !worker.Inventory.All().Any(),"node output and training "+player);
+            check(machine.Output!.Count>0 && Pharmacy.Herbs.Level(worker.Stats)>1 && !worker.Inventory.All().Any(),"node output and training "+key+player);
+            float after=Pharmacy.Herbs.Level(worker.Stats);
+            check(after==worker.Stats[StatsEnumerated.Farming],"no harvest XP spike "+key+player);
+            Console.WriteLine($"Wild {key} player={player} first output: Farming {worker.Stats[StatsEnumerated.Farming]}, Herbalism {after}");
+            if(index>1) continue;
             machine.Output.Count=0;
             d.Field.Kind=FieldDuty.Herbs;
             Gather();

@@ -155,8 +155,12 @@ sealed partial class Path
         var remedies=Building("2946-gamedata.base","murim-remedy-store","Storage: Medicines","Store finished medicines and poison.");
         herbs.References["limit inventory"]=new();
         remedies.References["limit inventory"]=new();
-        for(int i=0;i<Supplies.Length;i++)
+        for(int i=0;i<Supplies.Length;i++) {
             (i is 0 or 1 or 7 or 8 or 9?herbs:remedies).References["limit inventory"].Add(new(MedicineId(i),0,0,0));
+            var bin=Building("2946-gamedata.base",SupplyStore(i),"Storage: "+SupplyNames[i],
+                $"Holds only {SupplyNames[i]}. Assign a hauling job to keep this supply separate.");
+            bin.References["limit inventory"]=new(){new(MedicineId(i),0,0,0)};
+        }
     }
     [HarmonyPatch(typeof(ProductionSystem),"HarvestStep")]
     static class HerbalCrop {
@@ -193,6 +197,7 @@ sealed partial class Path
     static readonly (int leaves,int roots)[] Recipes={(2,0),(1,1),(2,2),(0,1),(2,0)};
     internal static int SupplyIndex(string item)=>Array.IndexOf(Supplies,item.Substring("murim-remedy-".Length));
     internal static string ProductName(int i)=>SupplyNames[i];
+    internal static string SupplyStore(int i)=>"murim-store-"+Supplies[i];
     internal static string MedicineId(int i)=>"murim-remedy-"+Supplies[i];
     internal static void EconomyData(ModDataContext context) {
         if(context.Data.Find(Art.Book) is not {} source) return;
@@ -377,7 +382,7 @@ sealed partial class Path
                 int extra=level>=100 && roll%20==0?9:level>=75 && roll%10==1?8:level>=25 && roll%100<15?7:
                     level>=50 && (roll/100)%100<30?crop:-1;
                 if(extra>=0 && Places(w)?.Items.Create(MedicineId(extra)) is {} bonus) bag.Add(bonus);
-                Pharmacy.Train(stats,level>=75?8:level>=25?7:1,Trained(w,id));
+                GatherXp(w,w.Characters.Cold(id.Slot)!,Trained(w,id),(float)(h.Hours*World.SecondsPerGameHour));
                 h.Hours=Duration(w,id);
                 if(!Player(w,id)) { StopHarvest(w,id); continue; }
             }
