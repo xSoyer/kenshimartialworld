@@ -6,9 +6,11 @@ The Heavenly Puppet Sect wanted to give cultivators immortal bodies. They learne
 
 Martial World reimagines Kenshi as a post-apocalyptic world of Wuxia and Murim. Every squad member can cultivate, and so can the people you meet. Join a Great Sect, seek out a wandering master, or take your chances searching the ruins for a forgotten discipline.
 
-**Player beta 0.82.0** · Requires **MeitouClient 0.55.1** · Multiplayer is experimental
+**Player beta 0.82.1** · Recommended **MeitouClient 0.55.1** · Multiplayer is experimental
 
-[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.0/Kenshi-Martial-World-0.82.0-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.0) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+[Download the playable ZIP](https://github.com/xSoyer/kenshimartialworld/releases/download/v0.82.1/Kenshi-Martial-World-0.82.1-Player-Test.zip) · [Release notes](https://github.com/xSoyer/kenshimartialworld/releases/tag/v0.82.1) · [Report a bug](https://github.com/xSoyer/kenshimartialworld/issues/new)
+
+The 0.82.1 beta accepts both 0.55.0 and 0.55.1 because the 0.55.1 launcher can report 0.55.0. Close the game and launcher before replacing 0.82.0.
 
 ## Installation
 
