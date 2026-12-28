@@ -48,6 +48,7 @@ public sealed class Mod : IMod, IModDataPhase
     public void EditData(ModDataContext context)
     {
 
+        Compatibility.Verify(context.Log);
         HallFurnishing.Install();
         RobeColours.Register(context);
         foreach (var page in Folios.Create(context.Data)) context.Apply(page);
@@ -100,15 +101,15 @@ public sealed class Mod : IMod, IModDataPhase
         var controls=new Controls(c);
 
         RealmHud.SubmitBirth=c.Enqueue;
-        c.Harmony.PatchAll(typeof(Mod).Assembly);
+        Compatibility.Install(c.Harmony,c.Log);
 
         var meditation=new Meditation();
         c.AddPoseModifier(meditation);
 
         c.AddCombatMove((w,id,tick)=>w.SystemOf<Path>()?.Pose(w,id,tick));
         c.AddFrame(controls.Frame);
-        c.AddFrame(f=>TournamentGround.Draw(c,f));
-        c.AddFrame(f=>ArtFlash.Draw(c,f));
+        c.AddFrame(Compatibility.Cosmetic<ModFrame>("tournament markings",f=>TournamentGround.Draw(c,f),c.Log));
+        c.AddFrame(Compatibility.Cosmetic<ModFrame>("Battle Art effects",f=>ArtFlash.Draw(c,f),c.Log));
         double breathTime=0;
         c.AddFrame(f=>{
             if(!f.Paused) breathTime+=f.Seconds;
@@ -165,11 +166,3 @@ public sealed class Mod : IMod, IModDataPhase
         Bind("equip","Equip or remove Battle Art",Move.Equip,Key.J);
     }
 }
-
-
-
-
-
-
-
-

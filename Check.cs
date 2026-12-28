@@ -21,6 +21,34 @@ void Assert(bool pass, string what) {
     if (!pass) throw new Exception(what);
     checks++;
 }
+if(args is ["compatibility"]) {
+    var release=System.Reflection.Assembly.LoadFrom("mod/Kenshi Martial World/MartialWorld.dll");
+    var contract=Compatibility.Contract();
+    var notices=new List<string>();
+    var plan=Compatibility.Inspect(release,contract,notices.Add);
+    Assert(plan.Count>50 && notices.Count==0,"clean preflight: "+string.Join("; ",notices));
+    foreach(var optional in plan.Where(t=>Compatibility.Optional(t)!=null)) {
+        notices.Clear();
+        var changed=contract.Where(s=>!s.StartsWith(optional.FullName+"|",StringComparison.Ordinal)).ToArray();
+        var remaining=Compatibility.Inspect(release,changed,notices.Add);
+        Assert(remaining.SequenceEqual(plan.Where(t=>t!=optional)) && notices.Count==1 &&
+            notices[0].Contains(Compatibility.Optional(optional)!),"isolated optional hook "+optional);
+    }
+    foreach(string key in new[]{"SaveLoader.","ProductionSystem.","CombatSystem.","AutonomySave."}) {
+        var changed=contract.Where(s=>!s.Contains(key)).ToArray();
+        bool refused=false;
+        try { Compatibility.Inspect(release,changed,notices.Add); }
+        catch(InvalidOperationException e) { refused=e.Message.Contains(key); }
+        Assert(refused,"required binding "+key);
+    }
+    int calls=0;
+    notices.Clear();
+    var effect=Compatibility.Cosmetic<int>("test",_=>{calls++;throw new MissingMethodException();},notices.Add);
+    effect(0); effect(1);
+    Assert(calls==1 && notices.Count==1,"one warning for a missing draw API");
+    Console.WriteLine($"{checks} compatibility checks passed");
+    return;
+}
 NetCommandTests.Run(Assert);
 foreach(var gender in new[]{"male","female"}) {
     string folder=gender+"_skeleton";

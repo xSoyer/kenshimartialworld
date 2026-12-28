@@ -1,8 +1,8 @@
 {
   "id": "fourgates",
-  "version": "0.82.5",
+  "version": "0.82.6",
   "apiVersion": 11,
-  "gameVersion": ">=0.56.0 <0.56.1",
+  "gameVersion": ">=0.56.0 <0.60.0",
   "incompatible": [
     "manualcombat",
     "murim.sects"
